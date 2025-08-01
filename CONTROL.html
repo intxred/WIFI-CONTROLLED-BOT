@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Car Control</title>
+    <style>
+        body {
+            text-align: center;
+            margin-top: 50px;
+            background: url('6091c94ffc1cba264dc2c46e1d4a13d3-scaled.jpg') no-repeat center center fixed;
+            background-size: cover;
+        }
+        .controller { display: inline-block; margin-top: 50px; }
+        .row { display: flex; justify-content: center; }
+        button { width: 80px; height: 80px; font-size: 40px; margin: 10px; background-color: #ccc; border: 2px solid #888; border-radius: 10px; outline: none; cursor: pointer; transition: all 0.2s ease; }
+        button:hover { background-color: #aaa; }
+        button:active { background-color: #666; transform: scale(0.9); }
+        #motorState { margin-top: 20px; font-size: 24px; }
+    </style>
+</head>
+<body>
+    <h1>Robot Car Controller</h1>
+    <div class="controller">
+        <div class="row">
+            <button id="forward">↑</button>
+        </div>
+        <div class="row">
+            <button id="left">←</button>
+            <button disabled></button>
+            <button id="right">→</button>
+        </div>
+        <div class="row">
+            <button id="backward">↓</button>
+        </div>
+    </div>
+    <div id="motorState">Motor State: 0</div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+    <script>
+        // Firebase configuration (your credentials)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDWyQ_mnf4s2nKTTbiik4lUY7ePT3s6B3I",
+            authDomain: "esp-firebase-for-micro.firebaseapp.com",
+            databaseURL: "https://esp-firebase-for-micro-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "esp-firebase-for-micro",
+            storageBucket: "esp-firebase-for-micro.appspot.com",
+            messagingSenderId: "736922249416",
+            appId: "1:736922249416:web:"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // Function to send motor state to Firebase
+        function sendMotorState(direction, state) {
+            db.ref('/' + direction).set(state);
+        }
+
+        // Hold state to detect if the button is being held down
+        let holdTimeout;
+
+        // Start motor when button is pressed
+        function startMotor(direction, isHold) {
+            sendMotorState(direction, 1);  // Set the motor state to 1 (on) for the given direction
+            document.getElementById('motorState').innerText = 'Motor State: ' + direction + ' ON';
+
+            if (!isHold) {
+                // If it's a single click, stop the motor after a short time for precision
+                holdTimeout = setTimeout(stopMotor, 200);  // Adjust the delay as needed (200ms)
+            }
+        }
+
+        // Stop motor when button is released
+        function stopMotor() {
+            clearTimeout(holdTimeout);  // Clear the timeout if the motor was started with a single click
+            sendMotorState('forward', 0);
+            sendMotorState('backward', 0);
+            sendMotorState('left', 0);
+            sendMotorState('right', 0);
+            document.getElementById('motorState').innerText = 'Motor State: OFF';
+        }
+
+        // Event listeners for button press and release
+        document.getElementById('forward').addEventListener('mousedown', () => startMotor('forward', true));
+        document.getElementById('backward').addEventListener('mousedown', () => startMotor('backward', true));
+        document.getElementById('left').addEventListener('mousedown', () => startMotor('left', true));
+        document.getElementById('right').addEventListener('mousedown', () => startMotor('right', true));
+
+        // Event listeners for button click (tap)
+        document.getElementById('forward').addEventListener('click', () => startMotor('forward', false));
+        document.getElementById('backward').addEventListener('click', () => startMotor('backward', false));
+        document.getElementById('left').addEventListener('click', () => startMotor('left', false));
+        document.getElementById('right').addEventListener('click', () => startMotor('right', false));
+
+        // Stop the motor when mouse button is released
+        document.getElementById('forward').addEventListener('mouseup', stopMotor);
+        document.getElementById('backward').addEventListener('mouseup', stopMotor);
+        document.getElementById('left').addEventListener('mouseup', stopMotor);
+        document.getElementById('right').addEventListener('mouseup', stopMotor);
+    </script>
+</body>
+</html>
